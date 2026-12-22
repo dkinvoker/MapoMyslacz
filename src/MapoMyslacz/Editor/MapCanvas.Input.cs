@@ -107,6 +107,21 @@ public sealed partial class MapCanvas
         if (_editor is not null || _labelEditor is not null) CommitEdit();
         if (_drag != DragMode.None) return;
 
+        if (_show is not null)
+        {
+            // prezentacja: klik — dalej, prawy przycisk — wstecz, przeciągnięcie — przesuwa widok
+            e.Handled = true;
+            if (props.IsRightButtonPressed) PresentKey(VirtualKey.Left);
+            if (!props.IsLeftButtonPressed && !props.IsMiddleButtonPressed) return;
+            _pressShift = _pressCtrl = _pressAlt = false;
+            _pressScreen = _lastScreen = pos;
+            _pressWorld = w;
+            _pressHit = new Hit(HitKind.None);
+            _drag = props.IsLeftButtonPressed ? DragMode.Pending : DragMode.Pan;
+            CapturePointer(e.Pointer);
+            return;
+        }
+
         if (props.IsLeftButtonPressed && MinimapContains(pos))
         {
             _drag = DragMode.Minimap;
@@ -633,6 +648,11 @@ public sealed partial class MapCanvas
 
     private void OnClick()
     {
+        if (_show is not null)
+        {
+            PresentKey(VirtualKey.Right);
+            return;
+        }
         switch (_pressHit.Kind)
         {
             case HitKind.Node when !_pressCtrl && !_pressShift && _session.SelectionCount > 1:
@@ -676,6 +696,11 @@ public sealed partial class MapCanvas
 
     private void UpdateHoverCursor(Vec w, VirtualKeyModifiers mods)
     {
+        if (_show is not null)
+        {
+            SetCursor(null);
+            return;
+        }
         if (_connectModeFrom is not null || _linkPickFrom is not null)
         {
             SetCursor(CrossCursor);
@@ -809,6 +834,11 @@ public sealed partial class MapCanvas
 
     private void OnPreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
+        if (_show is not null)
+        {
+            if (!IsDown(VirtualKey.Control) && !IsDown(VirtualKey.Menu)) e.Handled = PresentKey(e.Key);
+            return;
+        }
         if (TraceFile is not null) Trace($"key {e.Key} źródło={e.OriginalSource?.GetType().Name} edytor={_editor is not null} zaznaczone={_session.SelectionCount}");
         if (_editor is not null)
         {
@@ -939,7 +969,7 @@ public sealed partial class MapCanvas
     /// <summary>Pisanie przy zaznaczonym kafelku od razu zaczyna edycję (pierwsza litera zastępuje tekst).</summary>
     private void OnCharacterReceived(UIElement sender, CharacterReceivedRoutedEventArgs e)
     {
-        if (!ReferenceEquals(e.OriginalSource, this)) return;
+        if (_show is not null || !ReferenceEquals(e.OriginalSource, this)) return;
         char ch = e.Character;
         if ((_editor ?? _labelEditor) is { } ed)
         {
@@ -998,7 +1028,7 @@ public sealed partial class MapCanvas
 
     private void OnRightTapped(object sender, RightTappedRoutedEventArgs e)
     {
-        if (_drag != DragMode.None) return;
+        if (_drag != DragMode.None || _show is not null) return;
         var pos = e.GetPosition(this);
         var w = ToWorld(pos);
         var hit = HitTest(w);

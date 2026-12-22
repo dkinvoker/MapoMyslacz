@@ -47,7 +47,7 @@
         </Grid>
 
         <!-- pasek narzędzi -->
-        <Grid Grid.Row="1" Padding="6,0,6,6">
+        <Grid x:Name="ToolBarHost" Grid.Row="1" Padding="6,0,6,6">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -210,6 +210,11 @@
                                 <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE71C;" /></MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
                             <MenuFlyoutSeparator />
+                            <MenuFlyoutItem Text="Prezentacja od początku" Click="Present_Click" KeyboardAcceleratorTextOverride="F5">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE768;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem Text="Prezentacja od zaznaczonego kafelka" Click="PresentFromHere_Click" KeyboardAcceleratorTextOverride="Shift+F5" />
+                            <MenuFlyoutSeparator />
                             <ToggleMenuFlyoutItem x:Name="MinimapToggle" Text="Minimapa (gdy mapa nie mieści się w oknie)" Click="MinimapToggle_Click" />
                             <ToggleMenuFlyoutItem x:Name="GridToggle" Text="Siatka kropek" Click="GridToggle_Click" />
                         </MenuFlyout>
@@ -251,7 +256,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <Border BorderThickness="0,1,0,0" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+            <Border x:Name="MapBorder" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
                 <editor:MapCanvas x:Name="Map" />
             </Border>
 
@@ -322,6 +327,23 @@
                 </StackPanel>
             </Border>
 
+            <!-- prezentacja (F5): licznik kroków, na początku ze ściągą klawiszy, i notatka kafelka (N) -->
+            <StackPanel x:Name="PresentHost" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="24" Spacing="10"
+                        Visibility="Collapsed" IsHitTestVisible="False">
+                <Border x:Name="PresentNoteHost" HorizontalAlignment="Center" MaxWidth="820" Padding="18,12" CornerRadius="8" BorderThickness="1"
+                        Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                    <TextBlock x:Name="PresentNote" TextWrapping="Wrap" FontSize="18" MaxLines="12" TextTrimming="CharacterEllipsis" />
+                </Border>
+                <Border HorizontalAlignment="Center" Padding="14,6" CornerRadius="16" BorderThickness="1"
+                        Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock x:Name="PresentCounter" FontSize="13" />
+                        <TextBlock x:Name="PresentHint" FontSize="13" Opacity="0.75"
+                                   Text="→ dalej · ← wstecz · ↓ ↑ następna / poprzednia gałąź · 0 całość · N notatka · Esc koniec" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
             <Border x:Name="ToastHost" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="16" MaxWidth="640"
                     Visibility="Collapsed" CornerRadius="8" BorderThickness="1"
                     Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
@@ -344,14 +366,14 @@
 
         <!-- pasek stanu -->
         <!-- zakładki arkuszy -->
-        <Grid Grid.Row="3" Padding="8,3,8,3" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+        <Grid x:Name="SheetBar" Grid.Row="3" Padding="8,3,8,3" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
             <ScrollViewer HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled"
                           VerticalScrollBarVisibility="Disabled">
                 <StackPanel x:Name="SheetTabs" Orientation="Horizontal" Spacing="4" />
             </ScrollViewer>
         </Grid>
 
-        <Grid Grid.Row="4" Height="28" Padding="12,0" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+        <Grid x:Name="StatusBar" Grid.Row="4" Height="28" Padding="12,0" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
             <TextBlock x:Name="StatusText" VerticalAlignment="Center" FontSize="12" Opacity="0.8" TextTrimming="CharacterEllipsis"
                        Margin="0,0,200,0" />
             <TextBlock x:Name="CountText" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="12" Opacity="0.7" />

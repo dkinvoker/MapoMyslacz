@@ -82,6 +82,7 @@ public sealed partial class MapCanvas : Grid
                 // otwierał się przesunięty o pół szerokości panelu, który pojawia się już po pierwszym układzie
                 _pan = new Vec(_pan.X + (e.NewSize.Width - e.PreviousSize.Width) / 2, _pan.Y + (e.NewSize.Height - e.PreviousSize.Height) / 2);
                 ApplyTransform();
+                if (_show is not null) FramePresentation(animate: false); // przejście na pełny ekran
             }
             _canvas.Invalidate();
         };
@@ -135,6 +136,7 @@ public sealed partial class MapCanvas : Grid
         set
         {
             if (ReferenceEquals(_session, value)) return;
+            StopPresentation();
             StopAnimation();
             CancelInteraction();
             CommitEdit();
@@ -199,6 +201,7 @@ public sealed partial class MapCanvas : Grid
         get
         {
             var c = ToWorld(ViewCenter);
+            if (_showReturnView is { } before) return before; // widok z prezentacji nie trafia do pliku
             return new ViewState { X = Math.Round(c.X, 1), Y = Math.Round(c.Y, 1), Zoom = Math.Round(_zoom, 3) };
         }
     }
@@ -467,6 +470,13 @@ public sealed partial class MapCanvas : Grid
         var world = Matrix3x2.CreateScale((float)_zoom) * Matrix3x2.CreateTranslation((float)_pan.X, (float)_pan.Y);
         var view = VisibleWorld;
         var visible = view.Inflate(30 / _zoom);
+        if (_show is not null)
+        {
+            ds.Transform = world;
+            DrawPresentation(ds, view, visible);
+            ds.Transform = Matrix3x2.Identity;
+            return;
+        }
         // przeciąganie kafelków/strzałek zmienia scenę w każdej klatce — wtedy zwykła bitmapa nic by nie dała
         bool editing = DragEditsMap || _editor is not null;
         bool cached = false, movingOnly = false;

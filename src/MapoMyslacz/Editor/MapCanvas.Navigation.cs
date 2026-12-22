@@ -158,7 +158,7 @@ public sealed partial class MapCanvas
     private void LayoutMinimap()
     {
         _miniVisible = false;
-        if (!_showMinimap || ActualWidth < 480 || ActualHeight < 300 || CachedContent() is not { } content) return;
+        if (!_showMinimap || _show is not null || ActualWidth < 480 || ActualHeight < 300 || CachedContent() is not { } content) return;
         if (_drag != DragMode.Minimap && VisibleWorld.ContainsBox(content)) return;
         var world = content.Inflate(Math.Max(content.Width, content.Height) * 0.04 + 20);
         const double maxW = 200, maxH = 140;
@@ -170,7 +170,7 @@ public sealed partial class MapCanvas
         _miniVisible = true;
     }
 
-    private bool MinimapContains(Point p) => _miniVisible && Inflate(_miniRect, 5).Contains(p);
+    private bool MinimapContains(Point p) => _miniVisible && _show is null && Inflate(_miniRect, 5).Contains(p);
 
     private static Rect Inflate(Rect r, double d) => new(r.X - d, r.Y - d, r.Width + 2 * d, r.Height + 2 * d);
 

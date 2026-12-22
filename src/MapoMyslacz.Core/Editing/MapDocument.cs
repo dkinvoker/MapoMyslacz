@@ -10,6 +10,7 @@ namespace MapoMyslacz.Core.Editing;
 public sealed class MapDocument
 {
     private long _structure, _savedStructure;
+    private FileStamp? _stamp;
 
     public List<MapSession> Sheets { get; } = [];
 
@@ -25,6 +26,7 @@ public sealed class MapDocument
     {
         Images = images;
         FilePath = filePath;
+        _stamp = filePath is null ? null : FileStamp.Of(filePath);
     }
 
     /// <summary>Nowy plik z jednym arkuszem (domyślna mapa).</summary>
@@ -71,7 +73,20 @@ public sealed class MapDocument
         return doc;
     }
 
-    public static MapDocument Open(string path) => FromMap(MapSerializer.Load(path), path);
+    public static MapDocument Open(string path)
+    {
+        // odcisk sprzed odczytu: gdyby plik zmienił się w trakcie, zapis ostrzeże (zamiast przeoczyć zmianę)
+        var stamp = FileStamp.Of(path);
+        var doc = FromMap(MapSerializer.Load(path), path);
+        doc._stamp = stamp;
+        return doc;
+    }
+
+    /// <summary>
+    /// Plik mapy ma inną treść niż przy otwarciu albo ostatnim zapisie — zapisało go coś innego (drugie okno,
+    /// synchronizacja z innego komputera), więc zwykły zapis skasowałby tamte zmiany.
+    /// </summary>
+    public bool ChangedOnDisk => FilePath is { } path && _stamp is { } stamp && stamp.IsOutdated(path);
 
     public bool IsDirty => _structure != _savedStructure || Sheets.Any(s => s.IsDirty);
 
@@ -169,6 +184,7 @@ public sealed class MapDocument
     {
         MapSerializer.Save(ToMap(viewOf), path);
         FilePath = path;
+        _stamp = FileStamp.Of(path);
         foreach (var s in Sheets) s.MarkSaved(path);
         _savedStructure = _structure;
     }

@@ -242,7 +242,23 @@ public sealed partial class MainWindow
         try
         {
             bool moved = _document.FilePath != path;
-            BackupBeforeSave(path); // poprzednia wersja pliku — do historii wersji
+            if (!moved && _document.ChangedOnDisk)
+            {
+                switch (await AskOverwriteChangedAsync(path))
+                {
+                    case ContentDialogResult.Primary:
+                        return await SaveAsync(saveAs: true);
+                    case ContentDialogResult.Secondary:
+                        // nadpisujemy cudze zmiany — tylko jeśli na pewno zostaną w historii
+                        if (BackupBeforeSave(path, force: true)) break;
+                        await ShowErrorAsync("Mapa nie została zapisana",
+                            "Nie udało się zachować w historii wersji pliku, która jest teraz na dysku, więc nic nie nadpisano. Użyj „Zapisz jako…” (Ctrl+Shift+S).");
+                        return false;
+                    default:
+                        return false;
+                }
+            }
+            else BackupBeforeSave(path); // poprzednia wersja pliku — do historii wersji
             _document.Save(path, ViewOf);
             _settings.AddRecent(path);
             UpdateTitle();
@@ -256,6 +272,23 @@ public sealed partial class MainWindow
             return false;
         }
     }
+
+    /// <summary>Plik zapisało w międzyczasie coś innego (drugie okno, synchronizacja) — co zrobić z tamtymi zmianami?</summary>
+    private Task<ContentDialogResult> AskOverwriteChangedAsync(string path) =>
+        ShowDialogAsync(new ContentDialog
+        {
+            Title = "Plik zmienił się poza tym oknem",
+            Content = new TextBlock
+            {
+                Text = $"Mapę „{Path.GetFileNameWithoutExtension(path)}” zapisano w międzyczasie w innym oknie albo na innym komputerze. " +
+                       "Zapisz swoją wersję w osobnym pliku albo nadpisz tamtą — trafi wtedy do historii wersji (Plik → Historia wersji…).",
+                TextWrapping = TextWrapping.Wrap,
+            },
+            PrimaryButtonText = "Zapisz jako…",
+            SecondaryButtonText = "Nadpisz",
+            CloseButtonText = "Anuluj",
+            DefaultButton = ContentDialogButton.Primary,
+        });
 
     private async Task ExportPngAsync()
     {

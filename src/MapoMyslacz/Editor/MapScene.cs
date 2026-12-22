@@ -620,6 +620,13 @@ internal sealed class MapScene : IDisposable
             Profiler!($"gałęzie {nb}: {tb:0.0} ms, strzałki {nl}: {tl - tb:0.0} ms, kafelki {nn}: {sw.Elapsed.TotalMilliseconds - tl:0.0} ms");
     }
 
+    /// <summary>Ramki, których wszystkie widoczne kafelki są w <paramref name="only"/> (prezentacja: już odsłonięte).</summary>
+    public void DrawFrames(CanvasDrawingSession ds, Box visible, double zoom, IReadOnlySet<string> only)
+    {
+        foreach (var fv in Frames)
+            if (fv.Members.Length > 0 && fv.Box.Intersects(visible) && fv.Members.All(only.Contains)) DrawFrame(ds, fv, zoom);
+    }
+
     /// <summary>Pomiar czasu rysowania (włączany zmienną MAPOMYSLACZ_TRACE).</summary>
     public static Action<string>? Profiler;
 

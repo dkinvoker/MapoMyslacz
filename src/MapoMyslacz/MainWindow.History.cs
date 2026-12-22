@@ -20,16 +20,20 @@ public sealed partial class MainWindow
 
     private static readonly CultureInfo Polish = CultureInfo.GetCultureInfo("pl-PL");
 
-    /// <summary>Kopia obecnej zawartości pliku przed zapisem — błąd kopii nie może zablokować zapisu.</summary>
-    private void BackupBeforeSave(string path, bool force = false)
+    /// <summary>
+    /// Kopia obecnej zawartości pliku przed zapisem. Błąd kopii nie blokuje zwykłego zapisu (false — kopii nie ma).
+    /// </summary>
+    private bool BackupBeforeSave(string path, bool force = false)
     {
         try
         {
             History.Backup(path, DateTime.Now, force);
+            return true;
         }
         catch (Exception ex)
         {
             App.LogError($"Historia wersji: {path}", ex);
+            return false;
         }
     }
 

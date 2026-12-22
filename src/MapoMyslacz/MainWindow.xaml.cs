@@ -50,7 +50,7 @@ public sealed partial class MainWindow : Window
         Toast.RegisterPropertyChangedCallback(InfoBar.IsOpenProperty,
             (_, _) => ToastHost.Visibility = Toast.IsOpen ? Visibility.Visible : Visibility.Collapsed);
         UpdateBar.RegisterPropertyChangedCallback(InfoBar.IsOpenProperty,
-            (_, _) => UpdateHost.Visibility = UpdateBar.IsOpen ? Visibility.Visible : Visibility.Collapsed);
+            (_, _) => UpdateHost.Visibility = UpdateBar.IsOpen && !_presenting ? Visibility.Visible : Visibility.Collapsed);
         foreach (var host in new[] { ToastHost, UpdateHost, SearchHost, FocusHost })
         {
             host.Shadow = new ThemeShadow();
@@ -62,6 +62,12 @@ public sealed partial class MainWindow : Window
         Map.HintChanged += h => StatusText.Text = h ?? DefaultHint;
         Map.OpenLinkRequested += n => _ = OpenLinkAsync(n);
         Map.FocusChanged += OnFocusChanged;
+        Map.PresentationChanged += OnPresentationChanged;
+        // klawisze prezentacji działają też, gdy fokus nie jest na płótnie — inaczej Esc mógłby nie zadziałać
+        RootHost.KeyDown += (_, e) =>
+        {
+            if (_presenting && !e.Handled) e.Handled = Map.PresentKey(e.Key);
+        };
         Map.PointerInteractionEnded += OnPointerInteractionEnded;
         Map.PickImageRequested += id => _ = PickImageAsync(id);
         Map.ShowMinimap = _settings.ShowMinimap;
@@ -166,6 +172,7 @@ public sealed partial class MainWindow : Window
 
     private async void OnAppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
+        Map.StopPresentation(); // pytanie o zapis ma się pokazać w zwykłym oknie
         SaveWindowPlacement();
         if (_forceClose || !_document.IsDirty) return;
         args.Cancel = true;
@@ -199,7 +206,7 @@ public sealed partial class MainWindow : Window
             acc.Invoked += (_, e) =>
             {
                 e.Handled = true;
-                action();
+                if (!_presenting) action(); // w prezentacji mapy się nie zmienia
             };
             RootHost.KeyboardAccelerators.Add(acc);
         }
@@ -222,6 +229,8 @@ public sealed partial class MainWindow : Window
         Add(VirtualKey.PageDown, VirtualKeyModifiers.Control, () => StepSheet(1));
         Add(VirtualKey.PageUp, VirtualKeyModifiers.Control, () => StepSheet(-1));
         Add(VirtualKey.T, VirtualKeyModifiers.Control, AddSheet);
+        Add(VirtualKey.F5, VirtualKeyModifiers.None, () => StartPresentation(fromSelection: false));
+        Add(VirtualKey.F5, VirtualKeyModifiers.Shift, () => StartPresentation(fromSelection: true));
     }
 
     // ================================================================== sesja
@@ -409,7 +418,8 @@ public sealed partial class MainWindow : Window
                 var it = new MenuFlyoutItem { Text = c.Name };
                 it.Click += (_, _) =>
                 {
-                    _settings.CustomStyles.Remove(custom);
+                    _settings.ReloadLists();
+                    _settings.CustomStyles.RemoveAll(s => s.Name == custom.Name);
                     _settings.Save();
                     BuildStyleMenu();
                     RebuildProperties();
@@ -453,6 +463,7 @@ public sealed partial class MainWindow : Window
         if (await ShowDialogAsync(dlg) != ContentDialogResult.Primary) return;
         var title = name.Text.Trim();
         if (title.Length == 0) return;
+        _settings.ReloadLists();
         _settings.CustomStyles.RemoveAll(c => string.Equals(c.Name, title, StringComparison.CurrentCultureIgnoreCase));
         _settings.CustomStyles.Insert(0, new CustomStyle { Name = title, Style = style });
         _settings.Save();
@@ -465,6 +476,7 @@ public sealed partial class MainWindow : Window
     {
         HistoryMenuItem.IsEnabled = _document.FilePath is not null;
         RecentMenu.Items.Clear();
+        _settings.ReloadLists(); // mapy otwarte w innych oknach
         var recent = _settings.RecentFiles.Where(File.Exists).ToList();
         if (recent.Count == 0)
         {
@@ -485,6 +497,7 @@ public sealed partial class MainWindow : Window
 
     private void Root_DragOver(object sender, DragEventArgs e)
     {
+        if (_presenting) return;
         if (e.DataView.Contains(StandardDataFormats.StorageItems))
         {
             e.AcceptedOperation = DataPackageOperation.Copy;
@@ -494,7 +507,7 @@ public sealed partial class MainWindow : Window
 
     private async void Root_Drop(object sender, DragEventArgs e)
     {
-        if (!e.DataView.Contains(StandardDataFormats.StorageItems)) return;
+        if (_presenting || !e.DataView.Contains(StandardDataFormats.StorageItems)) return;
         var onCanvas = e.GetPosition(Map); // przed pierwszym await — potem argumenty zdarzenia są już nieważne
         var items = await e.DataView.GetStorageItemsAsync();
         var images = items.OfType<StorageFile>().Where(f => ImagePrep.IsImageFile(f.Path)).ToList();
@@ -555,6 +568,10 @@ public sealed partial class MainWindow : Window
         L("Kafelek upuszczony w ramce dołącza do niej · upuszczony na zakładce innego arkusza przechodzi tam (z gałęzią)");
         L("Kilka zaznaczonych kafelków: prawy przycisk → Wyrównaj (krawędzie, środki, równe odstępy)");
         L("Widok (ikona oka): minimapa, siatka kropek\n");
+        H("Prezentacja");
+        L("F5 — od początku, Shift+F5 — od zaznaczonego kafelka: pełny ekran, kafelki odsłaniają się po kolei gałęziami i za strzałkami");
+        L("→ / spacja / klik — dalej · ← / prawy przycisk — wstecz · ↓ ↑ — następna / poprzednia gałąź · Home / End — początek / koniec");
+        L("0 — wszystko, co już odsłonięte · N — notatka kafelka · Esc — koniec · zwinięte gałęzie zostają zwinięte\n");
         H("Znaczniki i linki");
         L("Znaczniki (priorytet, postęp, emoji) — panel po prawej albo menu kontekstowe kafelka");
         L("Link w kafelku: adres strony, inna mapa .mapo, dowolny plik albo konkretny kafelek (panel → Link → „Kafelek…”)");

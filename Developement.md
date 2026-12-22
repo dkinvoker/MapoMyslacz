@@ -4,10 +4,10 @@ Lista rzeczy, które jeszcze nie są zrobione. Gotowe funkcje opisuje [CHANGELOG
 Orientacyjna ilość pracy: **[S]** mała, **[M]** średnia, **[L]** duża.
 
 ## ⭐ Następne w kolejce
-- **Tryb prezentacji [M]:** pełny ekran, przechodzenie po gałęziach strzałkami, odsłanianie kolejnych kafelków
-  (np. prowadzenie sesji RPG albo prezentacja pomysłu) — fokus na gałęzi i płynne przejścia widoku już są.
 - **Szukanie we wszystkich mapach folderu [M]:** wyszukiwarka przeszukuje już wszystkie arkusze pliku — tryb
   „kampania” przeszukiwałby też inne mapy z folderu (linki zwrotne już przeglądają folder w tle).
+- **Prezentacja — dalsze kroki [S]:** przejście do następnego arkusza po ostatnim kafelku, notatki na drugim ekranie
+  (widok prowadzącego).
 - **Obrazki — dalsze kroki [S–M]:** opcja „trzymaj obok mapy” dla dużych zdjęć (plik w folderze mapy zamiast base64),
   obrazek obok tekstu zamiast nad nim, przycinanie; zmniejszanie dużych obrazków z XMind tak jak wklejanych.
 
@@ -51,7 +51,7 @@ Orientacyjna ilość pracy: **[S]** mała, **[M]** średnia, **[L]** duża.
 - **Obsługa dotyku i pióra [M]:** szczypanie do powiększania, przesuwanie dwoma palcami, długie przytrzymanie = menu.
 
 ## 🛠️ Technika
-- **Więcej testów interfejsu [S]:** jest 15 (FlaUI) — brakuje obrazków (schowek, upuszczanie pliku), motywów, menu
+- **Więcej testów interfejsu [S]:** jest 18 (FlaUI) — brakuje obrazków (schowek, upuszczanie pliku), motywów, menu
   kontekstowych i okien dialogowych (druk, eksport, historia wersji).
 - Na później (dziś program jest za mały, żeby się tym przejmować): podpisywanie exe certyfikatem, aktualizacje
   różnicowe.

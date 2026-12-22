@@ -1,5 +1,7 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using MapoMyslacz.Core.Editing;
 
 namespace MapoMyslacz.Services;
 
@@ -55,6 +57,7 @@ public sealed class AppSettings
 
     public void AddRecent(string path)
     {
+        ReloadLists();
         RecentFiles.RemoveAll(p => string.Equals(p, path, StringComparison.OrdinalIgnoreCase));
         RecentFiles.Insert(0, path);
         if (RecentFiles.Count > 12) RecentFiles.RemoveRange(12, RecentFiles.Count - 12);
@@ -69,26 +72,85 @@ public sealed class AppSettings
 
     public static AppSettings Current => _current ??= Load();
 
+    /// <summary>Stan z ostatniego odczytu albo zapisu — po nim widać, co zmieniło to okno.</summary>
+    private JsonObject _baseline = [];
+
+    private JsonObject ToJson() => JsonSerializer.SerializeToNode(this, SettingsJson.Default.AppSettings)!.AsObject();
+
+    private static AppSettings? Read()
+    {
+        if (!File.Exists(FilePath)) return null;
+        return JsonSerializer.Deserialize(File.ReadAllText(FilePath), SettingsJson.Default.AppSettings);
+    }
+
     private static AppSettings Load()
     {
+        AppSettings? s = null;
         try
         {
-            if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize(File.ReadAllText(FilePath), SettingsJson.Default.AppSettings) ?? new AppSettings();
+            s = Read();
+        }
+        catch (JsonException)
+        {
+            // uszkodzony plik — zaczynamy od domyślnych, ale zostaje kopia (są w nim np. własne style)
+            try { File.Copy(FilePath, FilePath + ".uszkodzony", overwrite: true); } catch { }
         }
         catch
         {
-            // uszkodzony plik — zaczynamy od domyślnych
+            // brak dostępu — domyślne
         }
-        return new AppSettings();
+        s ??= new AppSettings();
+        s._baseline = s.ToJson();
+        return s;
     }
 
+    /// <summary>
+    /// Świeże listy (ostatnie mapy, własne style) z pliku — mogło je zmienić inne okno programu. Wołane przed zmianą
+    /// listy, bo do pliku trafia ona w całości.
+    /// </summary>
+    public void ReloadLists()
+    {
+        try
+        {
+            if (Read() is not { } disk) return;
+            RecentFiles = disk.RecentFiles;
+            CustomStyles = disk.CustomStyles;
+            var now = ToJson();
+            foreach (var list in new[] { nameof(RecentFiles), nameof(CustomStyles) }) _baseline[list] = now[list]?.DeepClone();
+        }
+        catch
+        {
+            // zostają listy z pamięci
+        }
+    }
+
+    /// <summary>Zapisuje to, co zmieniło to okno — zmiany z innych okien programu zostają (<see cref="SettingsMerge"/>).</summary>
     public void Save()
     {
         try
         {
             Directory.CreateDirectory(AppInfo.DataFolder);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, SettingsJson.Default.AppSettings));
+            using var mutex = new Mutex(false, "MapoMyslacz.settings");
+            bool owned = false;
+            try
+            {
+                try { owned = mutex.WaitOne(1000); }
+                catch (AbandonedMutexException) { owned = true; }
+
+                var current = ToJson();
+                AppSettings? disk = null;
+                try { disk = Read(); } catch (JsonException) { }
+                var merged = disk is null ? current : SettingsMerge.Merge(_baseline, current, disk.ToJson());
+                // przez plik tymczasowy — przerwany zapis nie niszczy ustawień
+                var temp = $"{FilePath}.{Environment.ProcessId}.tmp";
+                File.WriteAllText(temp, JsonSerializer.Serialize(merged.Deserialize(SettingsJson.Default.AppSettings)!, SettingsJson.Default.AppSettings));
+                File.Move(temp, FilePath, overwrite: true);
+                _baseline = current;
+            }
+            finally
+            {
+                if (owned) mutex.ReleaseMutex();
+            }
         }
         catch
         {

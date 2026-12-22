@@ -4,6 +4,27 @@ Numer wersji jest w jednym miejscu: `Directory.Build.props` (`<Version>`).
 Widać go na pasku tytułu aplikacji, w oknie „O programie” i we właściwościach pliku exe.
 Sekcja z numerem wersji trafia automatycznie do opisu wydania na GitHubie (patrz README → „Wydawanie nowej wersji”).
 
+## 1.5.0 — w przygotowaniu
+
+### Nowe
+- **Tryb prezentacji (F5).** Pełny ekran bez pasków i paneli; kafelki odsłaniają się po kolei — tytuł, temat główny,
+  gałąź po gałęzi i to, do czego prowadzą strzałki — a widok płynnie jedzie za bieżącym. **Shift+F5** zaczyna od
+  zaznaczonego kafelka. Dalej: →, spacja, Enter, PageDown (pilot) albo klik; wstecz: ←, PageUp albo prawy przycisk;
+  ↓ / ↑ — następna / poprzednia gałąź; Home / End; **0** — wszystko, co już odsłonięte; **N** — notatka kafelka
+  (domyślnie ukryta); Esc — koniec i powrót do poprzedniego widoku. Zwinięte gałęzie zostają zwinięte, minimapa znika
+  (nie zdradza, co będzie dalej), a mapy nie da się w tym czasie przypadkiem zmienić.
+
+### Poprawki
+- **Zapis nie kasuje po cichu cudzych zmian.** Gdy plik mapy zmienił się poza oknem (drugie okno programu, folder
+  synchronizowany z innym komputerem), Ctrl+S pyta: „Zapisz jako…” albo „Nadpisz”. Nadpisana wersja zawsze trafia
+  do historii wersji, a jeśli nie uda się jej tam zachować — plik zostaje nietknięty.
+- **Ustawienia przy kilku otwartych oknach.** Okno zapisywało całe ustawienia ze swojej pamięci i cofało to, co
+  zmieniono w innym (np. znikał nowy własny styl albo ostatnio otwierana mapa). Teraz zapisuje tylko własne zmiany.
+  Plik ustawień jest podmieniany w całości, a uszkodzony zostaje obok jako `settings.json.uszkodzony`.
+
+### Technika
+- Testy: 207 jednostkowych i 18 testów interfejsu (nowe: prezentacja, plik zmieniony poza oknem, ustawienia kilku okien).
+
 ## 1.4.0 — 2026-11-17
 
 ### Nowe

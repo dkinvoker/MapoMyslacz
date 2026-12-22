@@ -39,6 +39,8 @@ z automatycznymi aktualizacjami z wydań na GitHubie.
   genealogiczne, schematy organizacyjne). Motyw uzupełnia tylko to, czego kafelek nie ustawia sam.
 - **Nieskończone płótno** rysowane przez **Win2D** (szybkie także przy tysiącach kafelków): przesuwanie
   przeciąganiem pustego miejsca, powiększanie kółkiem (5–400%), „pokaż całą mapę”, zaznaczanie prostokątem z Shift/Ctrl.
+- **Prezentacja** (F5): pełny ekran, kafelki odsłaniane po kolei gałęziami i za strzałkami, widok jedzie za bieżącym,
+  notatka prowadzącego na klawisz N — do sesji RPG albo pokazania pomysłu.
 - **Druk i PDF** z podglądem: cała mapa dopasowana do kartki A4 (A3, A5, Letter) albo podział na strony w skali
   (plakat), orientacja, marginesy, tytuł na górze, białe tło, 150–600 dpi.
 - Cofnij/ponów (wszystko, także przeciąganie i zmiany stylu), kopiuj/wytnij/wklej/duplikuj — **wklejony tekst
@@ -54,6 +56,7 @@ z automatycznymi aktualizacjami z wydań na GitHubie.
   zaznaczonych, linie pomocnicze i przyciąganie do siatki przy przeciąganiu, **wyszukiwanie i zamiana** (Ctrl+F,
   Ctrl+H — bez wielkości liter i polskich znaków), **fokus na gałęzi** (Ctrl+Shift+F), **minimapa**, siatka kropek.
 - **Własne gotowe style** (Styl → „Zapisz styl zaznaczonego kafelka jako mój”) — dostępne we wszystkich mapach.
+- **Bezpieczny zapis przy kilku oknach**: gdy plik zmienił się w międzyczasie gdzie indziej, program pyta, zanim go nadpisze.
 - **Autozapis** (co 1–10 minut) i odzyskiwanie niezapisanej mapy po awarii; **historia wersji** — przy każdym zapisie
   poprzednia wersja trafia do historii (Plik → Historia wersji…), skąd można wrócić do mapy „z wczoraj”.
 - Jasny i ciemny wygląd okna zgodnie z Windows (tło płótna wynika z motywu mapy albo jest ustawione na stałe).
@@ -92,6 +95,7 @@ z automatycznymi aktualizacjami z wydań na GitHubie.
 | Ctrl+G | otocz zaznaczone kafelki ramką |
 | Ctrl+F, F3 / Shift+F3, Ctrl+H | szukaj, następny / poprzedni wynik, zamień (Enter — w bieżącym, Ctrl+Enter — wszędzie) |
 | Ctrl+Shift+F, Esc | pokaż tylko zaznaczoną gałąź i jej powiązania, wróć do całej mapy |
+| F5, Shift+F5 | prezentacja od początku / od zaznaczonego kafelka (→ ← kroki, ↓ ↑ gałęzie, 0 całość, N notatka, Esc koniec) |
 | Ctrl+R, Ctrl+/ | uporządkuj gałęzie, zwiń/rozwiń |
 | Ctrl+B, Ctrl+I | pogrubienie, kursywa |
 | Ctrl+0, Ctrl+1, Ctrl+plus/minus | cała mapa, 100%, powiększenie |
