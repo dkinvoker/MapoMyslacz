@@ -53,6 +53,8 @@ internal sealed class AppSession : IDisposable
         if (dir is null) return null;
         return Directory.EnumerateFiles(Path.Combine(dir.FullName, "src", "MapoMyslacz", "bin"), "MapoMyslacz.exe", SearchOption.AllDirectories)
             .Where(p => p.Contains("win-x64", StringComparison.OrdinalIgnoreCase) && !p.Contains("publish", StringComparison.OrdinalIgnoreCase))
+            // publish.ps1 zostawia w bin\Release\…\native sam exe bez bibliotek — nie da się go uruchomić
+            .Where(p => File.Exists(Path.Combine(Path.GetDirectoryName(p)!, "Microsoft.WindowsAppRuntime.dll")))
             .OrderByDescending(File.GetLastWriteTimeUtc)
             .FirstOrDefault();
     }
